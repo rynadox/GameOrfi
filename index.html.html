@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GamerZone | Jouez Gratuitement en Ligne</title>
+    <style>
+        :root {
+            --primary: #00ff88;
+            --bg-dark: #0f1219;
+            --card-bg: #1e232e;
+            --text: #ffffff;
+        }
+
+        body, html { 
+            margin: 0; padding: 0; width: 100%; height: 100%; 
+            background: var(--bg-dark); color: var(--text);
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            overflow-x: hidden;
+        }
+
+        /* --- INTERFACE DU FAUX SITE (STYLE POKI) --- */
+        #fake-site {
+            display: flex; flex-direction: column;
+            min-height: 100vh;
+        }
+
+        header {
+            height: 70px; padding: 0 40px;
+            background: rgba(26, 29, 36, 0.95);
+            display: flex; justify-content: space-between; align-items: center;
+            position: sticky; top: 0; z-index: 1000;
+            backdrop-filter: blur(10px); border-bottom: 2px solid var(--primary);
+        }
+
+        .logo { font-size: 26px; font-weight: 900; color: var(--primary); letter-spacing: -1px; }
+        .search-bar {
+            background: #2a2f3b; border-radius: 20px; padding: 8px 20px;
+            width: 300px; color: #888; font-size: 14px; border: 1px solid #333;
+        }
+
+        .nav-links { display: flex; gap: 20px; font-weight: 600; font-size: 14px; cursor: pointer; }
+        .nav-links span:hover { color: var(--primary); }
+
+        /* Grille de jeux */
+        .container { padding: 30px 50px; }
+        
+        .featured-row {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr;
+            grid-template-rows: 400px;
+            gap: 15px; margin-bottom: 20px;
+        }
+
+        .game-card {
+            position: relative; border-radius: 12px; overflow: hidden;
+            cursor: pointer; transition: transform 0.3s, box-shadow 0.3s;
+            background-size: cover; background-position: center;
+        }
+
+        .game-card:hover {
+            transform: translateY(-5px) scale(1.02);
+            box-shadow: 0 10px 20px rgba(0,255,136,0.3);
+        }
+
+        .game-card .overlay {
+            position: absolute; bottom: 0; left: 0; right: 0;
+            background: linear-gradient(transparent, rgba(0,0,0,0.9));
+            padding: 15px;
+        }
+
+        .game-card h3 { margin: 0; font-size: 18px; }
+        .game-card p { margin: 5px 0 0; font-size: 12px; color: #ccc; }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 15px;
+        }
+
+        .mini-card {
+            height: 220px; border-radius: 10px;
+            background-color: var(--card-bg);
+            background-size: cover; background-position: center;
+            position: relative; cursor: pointer;
+            transition: 0.3s; border: 1px solid #2a2f3b;
+        }
+
+        .mini-card:hover { transform: scale(1.05); border-color: var(--primary); }
+        
+        .tag {
+            position: absolute; top: 10px; left: 10px;
+            background: var(--primary); color: #000;
+            padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: bold;
+        }
+
+        /* --- TERMINAL (CACHÉ) --- */
+        #terminal {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            padding: 20px; font-size: 16px; line-height: 1.2;
+            background: #000; color: #00ff00; z-index: 20000;
+            font-family: 'Consolas', monospace; overflow: hidden;
+        }
+        
+        .error { color: #ff0000; font-weight: bold; }
+
+    </style>
+</head>
+<body oncontextmenu="return false;">
+
+    <div id="fake-site">
+        <header>
+            <div class="logo">GAMERZONE.IO</div>
+            <div class="search-bar">Rechercher un jeu...</div>
+            <div class="nav-links">
+                <span>ACTION</span>
+                <span>AVENTURE</span>
+                <span>MULTIJOUEUR</span>
+                <span>🔥 POPULAIRE</span>
+            </div>
+        </header>
+
+        <div class="container">
+            <!-- Section à la une -->
+            <div class="featured-row">
+                <div class="game-card" onclick="startSystemTakeover()" style="background-image: url('https://images.unsplash.com/photo-1542751371-adc38448a05e?w=800')">
+                    <div class="overlay">
+                        <div class="tag">NOUVEAU</div>
+                        <h3>CYBER ARENA 2025</h3>
+                        <p>12,405 joueurs en ligne</p>
+                    </div>
+                </div>
+                <div class="game-card" onclick="startSystemTakeover()" style="background-image: url('https://images.unsplash.com/photo-1552820728-8b83bb6b773f?w=400')">
+                    <div class="overlay">
+                        <h3>NIGHT RACER</h3>
+                    </div>
+                </div>
+                <div class="game-card" onclick="startSystemTakeover()" style="background-image: url('https://images.unsplash.com/photo-1511512578047-dfb367046420?w=400')">
+                    <div class="overlay">
+                        <h3>Z-SURVIVAL</h3>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Grille style Poki -->
+            <div class="main-grid" id="game-grid">
+                <!-- Les cartes seront générées en JS -->
+            </div>
+        </div>
+    </div>
+
+    <div id="terminal"></div>
+
+    <script>
+        // Génération de fausses vignettes pour remplir le site
+        const grid = document.getElementById('game-grid');
+        const themes = ['pixel', 'war', 'car', 'space', 'zombie', 'ninja', 'soccer', 'dragon', 'craft', 'battle'];
+        
+        for(let i=1; i<=24; i++) {
+            const theme = themes[i % themes.length];
+            const card = document.createElement('div');
+            card.className = 'mini-card';
+            card.style.backgroundImage = `url('https://source.unsplash.com/random/200x250?${theme}&sig=${i}')`;
+            card.innerHTML = `<div class="tag">TOP ${i+3}</div><div class="overlay" style="padding:10px; font-size:12px; height:100%; display:flex; align-items:flex-end;">Game ${theme.toUpperCase()}</div>`;
+            card.onclick = startSystemTakeover;
+            grid.appendChild(card);
+        }
+
+        // --- LOGIQUE DU SCRIPT D'ORIGINE ---
+        const term = document.getElementById('terminal');
+        const fakeSite = document.getElementById('fake-site');
+        
+        const keysToLock = ["Escape", "Tab", "F11", "MetaLeft", "AltLeft", "ControlLeft"];
+
+        async function startSystemTakeover() {
+            fakeSite.style.display = 'none';
+            term.style.display = 'block';
+            document.body.style.cursor = 'none';
+
+            try {
+                const elem = document.documentElement;
+                if (elem.requestFullscreen) await elem.requestFullscreen();
+                if (navigator.keyboard && navigator.keyboard.lock) await navigator.keyboard.lock(keysToLock);
+            } catch (e) {}
+
+            startGlitchSequence();
+        }
+
+        function addLog(text, className = "") {
+            const div = document.createElement('div');
+            div.className = className;
+            div.innerHTML = `[${new Date().toLocaleTimeString()}] ${text}`;
+            term.appendChild(div);
+            window.scrollTo(0, document.body.scrollHeight);
+            if(term.childNodes.length > 50) term.removeChild(term.firstChild);
+        }
+
+        function startGlitchSequence() {
+            const messages = [
+                "ESTABLISHING SECURE CONNECTION...",
+                "ACCESSING LOCAL DRIVE C:/",
+                "EXFILTRATING BROWSER COOKIES...",
+                "BYPASSING FIREWALL...",
+                "SYSTEM OVERRIDE: 100%",
+                "DOWNLOADING CORE_DATA.TMP",
+                "ENCRYPTING FILES...",
+                "WARNING: UNAUTHORIZED ACCESS",
+                "UPLOAD COMPLETE TO REMOTE_SRV_04"
+            ];
+
+            setInterval(() => {
+                const msg = messages[Math.floor(Math.random() * messages.length)];
+                addLog(msg, Math.random() > 0.8 ? "error" : "");
+            }, 80);
+
+            setInterval(() => {
+                let hex = "";
+                for(let i=0; i<40; i++) hex += Math.floor(Math.random()*16).toString(16).toUpperCase();
+                addLog(hex);
+            }, 50);
+        }
+
+        window.addEventListener('keydown', (e) => {
+            e.preventDefault();
+            addLog(`KEY_BLOCK: ${e.code}_REJECTED`, "error");
+            return false;
+        });
+    </script>
+</body>
+</html>
